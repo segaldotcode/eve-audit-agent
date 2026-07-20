@@ -2,7 +2,7 @@
 
 ## Why this exists
 
-Most "AI assistant" projects are reactive: a chat box, a question, an answer. This one is not. It is a proactive agent that watches the shared Supabase database in the background, decides on its own whether something looks wrong, and only speaks up when it has something worth saying.
+Most "AI assistant" projects are reactive: a chat box, a question, an answer. This one is not. It is St EVE, a proactive agent that watches the shared Supabase database in the background, decides on its own whether something looks wrong, and only speaks up when it has something worth saying.
 
 It is built with [eve](https://eve.dev), Vercel's open source agent framework, where an agent is literally a folder: file names and their place in the tree define what the agent can do. Tools, skills, channels, schedules and evals all live on disk, versioned and reviewable like any other code.
 
@@ -33,12 +33,27 @@ It is also the deliberate next step toward a more ambitious personal project: a 
 
 ## Screenshots / Demo GIF
 
-Coming soon.
+Coming soon: a trace from the Vercel Agent Runs dashboard, the approval prompt for a flagged alert, and the daily report email.
 
 ## How to reuse
 
-Coming soon.
+1. Clone the repo and install dependencies: `pnpm install`. eve requires Node 24 or newer.
+2. Add your Supabase credentials to `.env.local` (see `.env.example`), reusing the same project as the rest of the ecosystem.
+3. Set `RESEND_API_KEY` and `ALERT_EMAIL_TO`, and generate a `SUPABASE_WEBHOOK_SECRET` (`openssl rand -hex 24`).
+4. Run `eve link` to pull Vercel AI Gateway credentials (`VERCEL_OIDC_TOKEN`), or set `AI_GATEWAY_API_KEY` directly.
+5. Run `npx eve dev` to open the agent's terminal REPL and try it locally, or `npx eve dev --no-ui` to drive it over HTTP instead.
+6. On Supabase, add a Database Webhook on `audit_logs` and `payments` (insert, and update for `payments`) pointing at `/eve/v1/channels/supabase-webhook/webhook` with an `x-webhook-secret` header matching `SUPABASE_WEBHOOK_SECRET`.
+7. Deploy with `vercel deploy`; the daily report schedule becomes a Vercel Cron Job automatically.
 
 ## Architecture
 
-Coming soon.
+- `agent/instructions.md` is St EVE's always-on system prompt: what it watches, when to load which skill, and the rule that it never alerts without a real tool call backing the numbers.
+- `agent/tools/query_audit_logs.ts` and `agent/tools/query_payments.ts` are read-only Supabase queries, filterable by user, action/status, and a time window.
+- `agent/tools/send_alert.ts` is gated with `approval: always()`, every alert pauses for a human decision before anything is sent. `agent/tools/send_daily_report.ts` has no gate, it is a routine summary, not an action with consequences.
+- `agent/lib/email.ts` wraps Resend; `agent/lib/supabase.ts` is the shared read client, both reused by whichever tool needs them.
+- `agent/skills/suspicious_activity.md` and `agent/skills/payment_anomaly.md` hold the actual detection thresholds (login attempt counts, payment volume, stuck transitions), loaded on demand instead of bloating every turn.
+- `agent/channels/supabase-webhook.ts` is a custom HTTP channel that verifies a shared-secret header, then starts a session describing the row that changed.
+- `agent/schedules/daily_report.ts` runs on a cron (07:00 UTC) in task mode: query both tables for the last 24 hours, summarize, call `send_daily_report`.
+- `agent/tools/bash.ts`, `write_file.ts`, `web_fetch.ts`, `web_search.ts` and `agent.ts` each disable a built-in harness tool this agent has no reason to use, it only ever needs the two Supabase queries and the two email tools.
+- `evals/` (sibling to `agent/`, not inside it) checks that a webhook-shaped event makes the agent query the real data and load the right skill before deciding, rather than trusting the row it was handed.
+- `app/` is the same Next.js scaffold as the rest of the ecosystem (dark/light mode, i18n groundwork, Shadcn UI), reserved for a small dashboard over `agent/` in a later pass; the agent itself runs independently of it over eve's own HTTP routes.
