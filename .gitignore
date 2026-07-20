@@ -40,6 +40,13 @@ yarn-error.log*
 # supabase migrations: kept local only, not published
 /supabase
 
+# eve local dev runtime lock, tied to the current machine/session
+/.claude
+
+# eve build artifacts (compiled manifests, Nitro/Vercel output)
+/.eve
+/.output
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
