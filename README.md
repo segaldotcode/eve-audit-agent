@@ -16,6 +16,7 @@ It is also the deliberate next step toward a more ambitious personal project: a 
 - Human-in-the-loop alerting: the `send_alert` tool requires explicit human approval before anything is sent, the session pauses without burning compute while it waits
 - Daily report: a scheduled run summarizes the previous day's activity and emails it out, with no manual trigger
 - Evals: automated scenarios that verify the agent calls the right tools for known situations, run locally and in CI
+- Dashboard: a small Next.js page lists every alert and daily report St EVE has sent, in English or French, light or dark
 
 ## Tech stack
 
@@ -39,11 +40,12 @@ Coming soon: a trace from the Vercel Agent Runs dashboard, the approval prompt f
 
 1. Clone the repo and install dependencies: `pnpm install`. eve requires Node 24 or newer.
 2. Add your Supabase credentials to `.env.local` (see `.env.example`), reusing the same project as the rest of the ecosystem.
-3. Set `RESEND_API_KEY` and `ALERT_EMAIL_TO`, and generate a `SUPABASE_WEBHOOK_SECRET` (`openssl rand -hex 24`).
-4. Run `eve link` to pull Vercel AI Gateway credentials (`VERCEL_OIDC_TOKEN`), or set `AI_GATEWAY_API_KEY` directly.
-5. Run `npx eve dev` to open the agent's terminal REPL and try it locally, or `npx eve dev --no-ui` to drive it over HTTP instead.
-6. On Supabase, add a Database Webhook on `audit_logs` and `payments` (insert, and update for `payments`) pointing at `/eve/v1/channels/supabase-webhook/webhook` with an `x-webhook-secret` header matching `SUPABASE_WEBHOOK_SECRET`.
-7. Deploy with `vercel deploy`; the daily report schedule becomes a Vercel Cron Job automatically.
+3. Run `supabase/schema.sql` against that database to create `eve_agent_log`, the table the dashboard reads from.
+4. Set `RESEND_API_KEY` and `ALERT_EMAIL_TO`, and generate a `SUPABASE_WEBHOOK_SECRET` (`openssl rand -hex 24`).
+5. Run `eve link` to pull Vercel AI Gateway credentials (`VERCEL_OIDC_TOKEN`), or set `AI_GATEWAY_API_KEY` directly.
+6. Run `npx eve dev` to open the agent's terminal REPL and try it locally, or `npx eve dev --no-ui` to drive it over HTTP instead. Run `pnpm dev` separately for the dashboard.
+7. On Supabase, add a Database Webhook on `audit_logs` and `payments` (insert, and update for `payments`) pointing at `/eve/v1/channels/supabase-webhook/webhook` with an `x-webhook-secret` header matching `SUPABASE_WEBHOOK_SECRET`.
+8. Deploy with `vercel deploy`; the daily report schedule becomes a Vercel Cron Job automatically.
 
 ## Architecture
 
@@ -56,4 +58,5 @@ Coming soon: a trace from the Vercel Agent Runs dashboard, the approval prompt f
 - `agent/schedules/daily_report.ts` runs on a cron (07:00 UTC) in task mode: query both tables for the last 24 hours, summarize, call `send_daily_report`.
 - `agent/tools/bash.ts`, `write_file.ts`, `web_fetch.ts`, `web_search.ts` and `agent.ts` each disable a built-in harness tool this agent has no reason to use, it only ever needs the two Supabase queries and the two email tools.
 - `evals/` (sibling to `agent/`, not inside it) checks that a webhook-shaped event makes the agent query the real data and load the right skill before deciding, rather than trusting the row it was handed.
-- `app/` is the same Next.js scaffold as the rest of the ecosystem (dark/light mode, i18n groundwork, Shadcn UI), reserved for a small dashboard over `agent/` in a later pass; the agent itself runs independently of it over eve's own HTTP routes.
+- `agent/lib/log.ts` writes to `eve_agent_log` (its own table, defined in `supabase/schema.sql`) whenever `send_alert` or `send_daily_report` actually sends an email. It is deliberately not the shared `audit_logs` table: writing there would re-trigger the webhook that drives St EVE and start a new session for every alert it sends.
+- `app/page.tsx` is the dashboard: it reads `eve_agent_log` through `lib/eve-log.ts` and lists what St EVE has sent, with `lib/i18n/` (en/fr) and the same dark/light/sound setup as the rest of the ecosystem. It runs as a normal Next.js app, independent of the agent's own HTTP routes under `/eve/v1/`.
