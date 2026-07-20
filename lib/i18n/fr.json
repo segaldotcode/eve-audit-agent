@@ -1,0 +1,15 @@
+{
+  "title": "eve Audit Agent",
+  "subtitle": "St EVE surveille audit_logs et payments en arrière-plan et ne se manifeste que lorsque quelque chose mérite d'être vérifié.",
+  "log": {
+    "heading": "Activité récente",
+    "empty": "Rien pour l'instant. St EVE n'enregistre ici qu'après avoir envoyé une alerte ou le rapport quotidien.",
+    "kind": "Type",
+    "detail": "Détail",
+    "when": "Quand",
+    "kindLabel": {
+      "alert": "Alerte envoyée",
+      "daily_report": "Rapport quotidien envoyé"
+    }
+  }
+}

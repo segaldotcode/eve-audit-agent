@@ -1,0 +1,15 @@
+{
+  "title": "eve Audit Agent",
+  "subtitle": "St EVE watches audit_logs and payments in the background and only speaks up when something needs a look.",
+  "log": {
+    "heading": "Recent activity",
+    "empty": "Nothing yet. St EVE only logs here after it sends an alert or the daily report.",
+    "kind": "Kind",
+    "detail": "Detail",
+    "when": "When",
+    "kindLabel": {
+      "alert": "Alert sent",
+      "daily_report": "Daily report sent"
+    }
+  }
+}
