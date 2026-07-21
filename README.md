@@ -34,7 +34,32 @@ It is also the deliberate next step toward a more ambitious personal project: a 
 
 ## Screenshots / Demo GIF
 
-Coming soon: a trace from the Vercel Agent Runs dashboard, the approval prompt for a flagged alert, and the daily report email.
+The dashboard, light and dark:
+
+![Dashboard in light mode, showing an approved alert in Recent activity](public/assets/screen-light-mode.png)
+![Dashboard in dark mode, same alert](public/assets/screen-dark-mode.png)
+
+How a real alert happens end to end, in order:
+
+1. **The trigger.** Audit Log System's action simulator fires 5 "Login failed" events for the same persona within 3 minutes, a real insert into the shared `audit_logs` table.
+
+   ![Audit Log System flagging repeated login failures for one persona](public/assets/observability/audit-screen.png)
+
+2. **The observability side.** Every one of those inserts inside the same window triggers a separate St EVE session over the Supabase webhook, visible in Vercel's Agent Runs.
+
+   ![Vercel Agent Runs listing St EVE's webhook-triggered sessions, cost and tokens per run](public/assets/observability/agent-runs-observability.png)
+
+3. **Turn 1: detection.** St EVE loads the `suspicious_activity` skill, queries `audit_logs` for real evidence, and pauses on `send_alert`, it never acts on the row it was handed without re-checking it.
+
+   ![First turn: load_skill, query_audit_logs, then a pending approve on send_alert](public/assets/observability/agent-runs-turns-1.png)
+
+4. **Turn 2: the approval.** A human replies "approve" over the authenticated respond route, St EVE resumes the exact same session and confirms.
+
+   ![Second turn: approve resumes the session and St EVE confirms the alert was sent](public/assets/observability/agent-runs-turns-2.png)
+
+5. **Run metadata.** Model, trigger, deployment and cost for that run.
+
+   ![Run metadata: openai/gpt-5.4-mini, HTTP trigger, cost $0.0042](public/assets/observability/agent-runs-metadata.png)
 
 ## How to reuse
 
