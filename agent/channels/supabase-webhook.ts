@@ -25,7 +25,7 @@ function describeEvent(payload: SupabaseWebhookPayload): string {
 
 export default defineChannel({
   routes: [
-    POST("/webhook", async (req, { send }) => {
+    POST("/eve/v1/supabase-webhook", async (req, { send }) => {
       const configuredSecret = process.env.SUPABASE_WEBHOOK_SECRET;
       if (configuredSecret && req.headers.get("x-webhook-secret") !== configuredSecret) {
         return new Response("Unauthorized", { status: 401 });
