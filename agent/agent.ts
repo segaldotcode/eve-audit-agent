@@ -1,5 +1,5 @@
 import { defineAgent } from "eve";
 
 export default defineAgent({
-  model: "openai/gpt-5.4-mini",
+  model: "nvidia/nemotron-3.5-lightning-free",
 });
